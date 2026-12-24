@@ -211,14 +211,14 @@ get_tasks_to_archive() {
     if [[ "$ARCHIVE_ALL" == true ]]; then
         # Archive ALL tasks
         print_color "${BLUE}" "==> Querying ALL tasks..." >&2
-        output=$(cd "${PROJECT_ROOT}" && backlog task list --max-count 100000 --plain 2>&1) || {
+        output=$(cd "${PROJECT_ROOT}" && backlog task list --limit 100000 --plain 2>&1) || {
             print_color "${RED}" "ERROR: Failed to query tasks" >&2
             return 1
         }
     else
         # Archive Done tasks only
         print_color "${BLUE}" "==> Querying Done tasks..." >&2
-        output=$(cd "${PROJECT_ROOT}" && backlog task list -s Done --max-count 100000 --plain 2>&1) || {
+        output=$(cd "${PROJECT_ROOT}" && backlog task list -s Done --limit 100000 --plain 2>&1) || {
             print_color "${RED}" "ERROR: Failed to query Done tasks" >&2
             return 1
         }

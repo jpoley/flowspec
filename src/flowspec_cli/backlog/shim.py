@@ -37,6 +37,9 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
+# High enough to list every task in a project
+_LIST_LIMIT = 100_000
+
 
 @dataclass
 class ShimResult:
@@ -462,7 +465,8 @@ def task_list(
     Returns:
         ShimResult with task list in output.
     """
-    args = ["task", "list"]
+    # Without a limit, Backlog.md 2.x prints only the first 50 tasks
+    args = ["task", "list", "--limit", str(_LIST_LIMIT)]
 
     if status:
         args.extend(["-s", status])
@@ -504,7 +508,7 @@ def task_search(
     Returns:
         ShimResult with search results in output.
     """
-    args = ["task", "search", query]
+    args = ["search", query, "--type", "task", "--plain"]
 
     if status:
         args.extend(["--status", status])

@@ -58,7 +58,7 @@ def parse_backlog_command(command: str) -> Optional[Dict[str, Any]]:
         {'task_id': 'task-370', 'new_status': 'In Progress'}
     """
     # Pattern: backlog task edit <task-id> ... -s "status" or --status "status"
-    task_edit_pattern = r"backlog\s+task\s+edit\s+(\d+|(?i:task)-\d+)"
+    task_edit_pattern = r"backlog\s+task\s+edit\s+((?:(?i:task)-)?\d+(?:\.\d+)*)"
     status_pattern = r"(?:-s|--status)\s+['\"]?([^'\"]+)['\"]?"
 
     # Check if this is a task edit command

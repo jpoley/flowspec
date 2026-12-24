@@ -2,9 +2,10 @@
 # migrate-backlog-2.sh - Repair duplicate task IDs and migrate this repo to Backlog.md 2.x
 #
 # Usage:
-#   ./scripts/bash/migrate-backlog-2.sh             # Repair and migrate
-#   ./scripts/bash/migrate-backlog-2.sh --dry-run   # Report only
+#   ./scripts/maintenance/migrate-backlog-2.sh             # Repair and migrate
+#   ./scripts/maintenance/migrate-backlog-2.sh --dry-run   # Report only
 #
+# Specific to this repository, so it lives outside scripts/bash, which ships to users.
 # Requires backlog.md 2.0.2 or later on PATH. Safe to run again: a migrated
 # project is only verified.
 #
@@ -15,7 +16,7 @@ DRY_RUN=false
 case "${1:-}" in
     "") ;;
     --dry-run) DRY_RUN=true ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "ERROR: unknown option: $1" >&2; exit 2 ;;
 esac
 

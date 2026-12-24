@@ -11,7 +11,8 @@ repository: https://github.com/jpoley/flowspec
 extends:
   name: spec-kit
   repository: github/spec-kit
-  version: 0.0.20
+  # Upstream release whose templates were last synced
+  version: 1.5.1
   strategy: overlay
 
 # What this plugin provides

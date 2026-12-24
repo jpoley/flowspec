@@ -25,6 +25,8 @@
 - `flowspec backlog upgrade` upgrades the copy of `backlog` that is first on PATH when npm and
   pnpm both have one. `upgrade-tools` reports a failure when the active version did not change
 - `flowspec upgrade-repo` keeps other top-level keys in `.mcp.json`
+- `task_search` in the backlog shim called a subcommand that does not exist; it now runs
+  `backlog search`
 - Ported from spec-kit 1.5.1: the plan template's spec link, and the rule that tasks cite
   constrained fields in `data-model.md`
 - Release zips now include the template updates from the spec-kit 1.0.1 sync, which had only
@@ -96,7 +98,7 @@
 
 ### Changed
 
-- Recommended backlog-md version raised from **1.21.0** to **1.50.1**
+- Backlog-md version handling (the recommended version is now 2.0.6; see Breaking)
   - Version constants moved to `src/flowspec_cli/versions.py` so `flowspec doctor` can
     share them without a circular import
   - Removed help text referencing `.spec-kit-compatibility.yml`, a file that does not

@@ -24,7 +24,11 @@ from flowspec_cli import (
     update_mcp_json,
     warn_if_backlog_data_migration,
 )
-from flowspec_cli.backlog.shim import _extract_task_id_from_create_output
+from flowspec_cli.backlog.shim import (
+    _extract_task_id_from_create_output,
+    task_list,
+    task_search,
+)
 from flowspec_cli.task_context import (
     _find_in_progress_task,
     _normalize_task_id,
@@ -165,6 +169,24 @@ class TestTaskViewParsing:
         )
 
 
+class TestShimCommands:
+    def test_search_uses_existing_subcommand(self) -> None:
+        with patch("flowspec_cli.backlog.shim._run_backlog_command") as mock_run:
+            mock_run.return_value = (0, "", "")
+            task_search("auth", status="Done")
+
+        args = mock_run.call_args.args[0]
+        assert args[:2] == ["search", "auth"]
+        assert "--plain" in args
+
+    def test_list_is_not_capped_at_default_page(self) -> None:
+        with patch("flowspec_cli.backlog.shim._run_backlog_command") as mock_run:
+            mock_run.return_value = (0, "", "")
+            task_list(status="Done")
+
+        assert "--limit" in mock_run.call_args.args[0]
+
+
 class TestHooks:
     @pytest.mark.parametrize("hook_dir", HOOK_DIRS)
     def test_stop_quality_gate_reads_uppercase_ids(self, hook_dir: str) -> None:
@@ -224,8 +246,15 @@ class TestHooks:
         hook = load_module(
             get_project_root() / ".claude/hooks/post-tool-use-task-memory-lifecycle.py"
         )
-        parsed = hook.parse_backlog_command('backlog task edit TASK-370 -s "Done"')
-        assert parsed == {"task_id": "task-370", "new_status": "Done"}
+        for command_id, expected in (
+            ("TASK-370", "task-370"),
+            ("579.11", "task-579.11"),
+            ("42", "task-42"),
+        ):
+            parsed = hook.parse_backlog_command(
+                f'backlog task edit {command_id} -s "Done"'
+            )
+            assert parsed == {"task_id": expected, "new_status": "Done"}
 
 
 class TestFlushScript:
@@ -264,7 +293,7 @@ class TestFlushScript:
             "task archive 1",
             "task archive 2.1",
         ]
-        assert any("--max-count" in c for c in calls), "listing is capped at 50 rows"
+        assert any("--limit" in c for c in calls), "listing is capped at 50 rows"
 
 
 class TestRemovedMcpServer:

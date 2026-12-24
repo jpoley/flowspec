@@ -5,10 +5,10 @@ status: Done
 assignee:
   - '@jpoley'
 created_date: '2026-12-24T10:57:37Z'
-updated_date: '2026-12-24T10:58:55Z'
+updated_date: '2026-12-24T11:02:12Z'
 field_updated_at:
   status: '2026-12-24T10:58:55.504Z'
-  content: '2026-12-24T10:58:55.504Z'
+  content: '2026-12-24T11:02:12.916Z'
 labels:
   - release
   - upstream-sync
@@ -52,7 +52,7 @@ Bring the latest upstream versions into flowspec and prepare the 0.5.0 release. 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-- Backlog.md pinned to 2.0.6; its data converted with scripts/bash/migrate-backlog-2.sh
+- Backlog.md pinned to 2.0.6; its data converted with scripts/maintenance/migrate-backlog-2.sh
 - Decision: remove only the generated `backlog mcp` entry, keep customized entries
 - Decision: spec-kit stays a vendored content sync, because the specify-cli package also provides a `specify` command
 - Tested from the built wheel: fresh install, npm plus pnpm copies, and upgrade-repo on a 0.4.008 project

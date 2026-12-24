@@ -91,7 +91,7 @@ function Test-Prerequisites {
 function Get-DoneTasks {
     Write-Verbose "Querying backlog for Done tasks..."
 
-    $output = backlog task list -s Done --max-count 100000 --plain 2>&1
+    $output = backlog task list -s Done --limit 100000 --plain 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Error "ERROR: Failed to query backlog: $output"
         exit 1
@@ -246,13 +246,14 @@ function New-FlushSummary {
         $acStr = "$($metadata.AcCompleted)/$($metadata.AcTotal) completed"
 
         # Construct relative link to archived task file
-        $taskFileName = Get-ChildItem -Path $ArchivedTaskDirs -Filter "$($task.Id) - *.md" -ErrorAction SilentlyContinue |
-                        Select-Object -First 1 -ExpandProperty Name
+        $taskFile = Get-ChildItem -Path $ArchivedTaskDirs -Filter "$($task.Id) - *.md" -ErrorAction SilentlyContinue |
+                    Select-Object -First 1
 
-        if ($taskFileName) {
+        if ($taskFile) {
             # URL encode the filename for markdown links
-            $encodedFileName = [System.Uri]::EscapeDataString($taskFileName)
-            $relativeLink = "tasks/$encodedFileName"
+            $encodedFileName = [System.Uri]::EscapeDataString($taskFile.Name)
+            $linkDir = if ($taskFile.Directory.Name -eq "completed") { "../completed" } else { "tasks" }
+            $relativeLink = "$linkDir/$encodedFileName"
         } else {
             $relativeLink = "#"
         }

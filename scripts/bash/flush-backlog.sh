@@ -120,7 +120,7 @@ get_done_tasks() {
     local task_ids=()
 
     # Query Done tasks
-    output=$(cd "${PROJECT_ROOT}" && backlog task list -s Done --max-count 100000 --plain 2>&1) || {
+    output=$(cd "${PROJECT_ROOT}" && backlog task list -s Done --limit 100000 --plain 2>&1) || {
         print_color "${RED}" "ERROR: Failed to query Done tasks"
         return 1
     }
