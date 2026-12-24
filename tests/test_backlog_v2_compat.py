@@ -6,10 +6,12 @@ CLI output samples were captured from backlog.md 1.50.1 and 2.0.6.
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import os
 import re
 import subprocess
+import zipfile
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import MagicMock, patch
@@ -21,6 +23,7 @@ from flowspec_cli import (
     _run_npm_global_install,
     _upgrade_backlog_md,
     detect_backlog_package_manager,
+    download_and_build_from_branch,
     update_mcp_json,
     warn_if_backlog_data_migration,
 )
@@ -430,6 +433,35 @@ class TestInstaller:
         workflow = get_project_root() / ".github/workflows/backlog-flush.yml"
         pins = re.findall(r"backlog\.md@(\S+)", workflow.read_text(encoding="utf-8"))
         assert pins == [BACKLOG_RECOMMENDED_VERSION]
+
+
+class TestBranchInstall:
+    def test_builds_from_branch_name_with_slash(self, tmp_path: Path) -> None:
+        # The stand-in applies the same version check as the real build script
+        script = (
+            "#!/usr/bin/env bash\n"
+            "[[ $1 =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || exit 1\n"
+            "mkdir -p .genreleases\n"
+            'echo ok > ".genreleases/flowspec-template-claude-sh-$1.zip"\n'
+        )
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr(
+                "repo-abc/.github/workflows/scripts/create-release-packages.sh", script
+            )
+        client = MagicMock()
+        client.get.return_value = MagicMock(status_code=200, content=archive.getvalue())
+
+        zip_path, _ = download_and_build_from_branch(
+            "release/v1.0.0",
+            "claude",
+            script_type="sh",
+            download_dir=tmp_path,
+            verbose=False,
+            client=client,
+        )
+
+        assert zip_path.exists(), f"Not built: {zip_path}"
 
 
 class TestSpecKitSync:

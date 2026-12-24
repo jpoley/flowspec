@@ -1322,6 +1322,9 @@ REPO_OWNER = "jpoley"
 REPO_NAME = "flowspec"
 REPO_DEFAULT_VERSION = "latest"
 
+# Placeholder version for templates built from a branch, which has no release number
+BRANCH_BUILD_VERSION = "v0.0.0"
+
 BEADS_REPO_OWNER = "jpoley"
 BEADS_REPO_NAME = "beads"
 
@@ -4258,8 +4261,8 @@ def download_and_build_from_branch(
                 console.print(f"Response: {response.text[:500]}")
             raise typer.Exit(1)
 
-        # Save zipball
-        branch_zip = download_dir / f"{repo_name}-{branch}.zip"
+        # Save zipball. Branch names such as "release/v1.0.0" are not valid filenames
+        branch_zip = download_dir / f"{repo_name}-{branch.replace('/', '-')}.zip"
         with open(branch_zip, "wb") as f:
             f.write(response.content)
 
@@ -4315,9 +4318,9 @@ def download_and_build_from_branch(
         env["AGENTS"] = ai_assistant
         env["SCRIPTS"] = script_type
 
-        # Pass branch name without "v" prefix - script handles versioning
+        # The script accepts only vX.Y.Z and uses it to name the ZIP
         result = subprocess.run(
-            ["bash", str(build_script), branch],
+            ["bash", str(build_script), BRANCH_BUILD_VERSION],
             cwd=str(source_dir),
             env=env,
             capture_output=True,
@@ -4347,7 +4350,9 @@ def download_and_build_from_branch(
 
     # Find the built ZIP
     genreleases_dir = source_dir / ".genreleases"
-    expected_zip = f"flowspec-template-{ai_assistant}-{script_type}-v{branch}.zip"
+    expected_zip = (
+        f"flowspec-template-{ai_assistant}-{script_type}-{BRANCH_BUILD_VERSION}.zip"
+    )
     built_zip = genreleases_dir / expected_zip
 
     if not built_zip.exists():

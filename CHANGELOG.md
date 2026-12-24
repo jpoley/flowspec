@@ -24,6 +24,9 @@
   block again when tasks are In Progress**
 - `flowspec backlog upgrade` upgrades the copy of `backlog` that is first on PATH when npm and
   pnpm both have one. `upgrade-tools` reports a failure when the active version did not change
+- `flowspec upgrade-repo --branch` works again. It passed the branch name as a version, which
+  the build script rejects, and failed on names containing `/`. The script's `AGENTS` and
+  `SCRIPTS` filters rejected valid values
 - `flowspec upgrade-repo` keeps other top-level keys in `.mcp.json`
 - `task_search` in the backlog shim called a subcommand that does not exist; it now runs
   `backlog search`

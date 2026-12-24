@@ -380,8 +380,8 @@ ALL_AGENTS=(claude gemini copilot cursor-agent qwen opencode windsurf codex kilo
 ALL_SCRIPTS=(sh ps)
 
 norm_list() {
-  # convert comma+space separated -> space separated unique while preserving order of first occurrence
-  tr ',\n' '  ' | awk '{for(i=1;i<=NF;i++){if(!seen[$i]++){printf((out?" ":"") $i)}}}END{printf("\n")}'
+  # convert comma+space separated -> one per line, unique, while preserving order of first occurrence
+  tr ',\n' '  ' | awk '{for(i=1;i<=NF;i++){if(!seen[$i]++){print $i}}}'
 }
 
 validate_subset() {
@@ -395,7 +395,7 @@ validate_subset() {
       ok=0
     fi
   done
-  return $ok
+  [[ $ok -eq 1 ]]
 }
 
 if [[ -n ${AGENTS:-} ]]; then
