@@ -4575,18 +4575,22 @@ def download_and_extract_two_stage(
                     f"building {agent} templates from branch '{branch}'",
                 )
             try:
-                template_zip, meta = download_and_build_from_branch(
-                    branch=branch,
-                    ai_assistant=agent,
-                    script_type=script_type,
-                    download_dir=current_dir,
-                    verbose=verbose and tracker is None,
-                    client=client,
-                    debug=debug,
-                    github_token=github_token,
-                    repo_owner=REPO_OWNER,
-                    repo_name=REPO_NAME,
-                )
+                # Build outside the project so the source tree is not left in it
+                with tempfile.TemporaryDirectory() as build_dir:
+                    built_zip, meta = download_and_build_from_branch(
+                        branch=branch,
+                        ai_assistant=agent,
+                        script_type=script_type,
+                        download_dir=Path(build_dir),
+                        verbose=verbose and tracker is None,
+                        client=client,
+                        debug=debug,
+                        github_token=github_token,
+                        repo_owner=REPO_OWNER,
+                        repo_name=REPO_NAME,
+                    )
+                    template_zip = current_dir / built_zip.name
+                    shutil.copy2(built_zip, template_zip)
                 if tracker:
                     tracker.complete(
                         step_name,

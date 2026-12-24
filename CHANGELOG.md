@@ -26,7 +26,7 @@
   pnpm both have one. `upgrade-tools` reports a failure when the active version did not change
 - `flowspec upgrade-repo --branch` works again. It passed the branch name as a version, which
   the build script rejects, and failed on names containing `/`. The script's `AGENTS` and
-  `SCRIPTS` filters rejected valid values
+  `SCRIPTS` filters rejected valid values. The build no longer runs inside the project
 - `flowspec upgrade-repo` keeps other top-level keys in `.mcp.json`
 - `task_search` in the backlog shim called a subcommand that does not exist; it now runs
   `backlog search`
@@ -111,6 +111,11 @@
   - Previous backups are preserved instead of being overwritten
   - Example: `.flowspec-backup-20251207-143052/` instead of `.flowspec-backup/`
   - Enables rollback to any previous backup version
+
+### Known limitations
+
+- `flowspec upgrade-repo` does not refresh `.claude/hooks/`. `flowspec init --here --force` does, and
+  overwrites local changes to those files
 
 ## [0.3.012] - 2025-12-27
 
