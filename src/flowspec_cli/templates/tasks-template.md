@@ -15,6 +15,7 @@ description: "Task list template for feature implementation"
 - **[P]**: Can run in parallel (different files, no dependencies)
 - **[Story]**: Which user story this task belongs to (e.g., US1, US2, US3)
 - Include exact file paths in descriptions
+- When data-model.md constrains a field (length, required, enum, validation), cite `data-model.md` and the exact `Entity.field` in the implementing task. Do not copy the constraint; state one only when the task adds to or narrows it
 
 ## Path Conventions
 - **Single project**: `src/`, `tests/` at repository root

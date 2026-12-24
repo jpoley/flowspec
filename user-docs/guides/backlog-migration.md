@@ -653,9 +653,9 @@ backlog board
 backlog browser
 ```
 
-2. **Configure MCP** (for AI integration):
+2. **Try it with an AI agent**: agents use the `backlog` CLI. No MCP server is needed.
 ```bash
-claude mcp add backlog --scope user -- backlog mcp start
+backlog agent-instructions
 ```
 
 3. **Update team** (if collaborative):

@@ -76,8 +76,7 @@ echo ""
 
 echo "=== 3. MCP Configuration ==="
 test_check ".mcp.json exists" "[ -f .mcp.json ]"
-test_check_output "Backlog MCP server configured" "jq -r '.mcpServers.backlog.command' .mcp.json" "backlog"
-test_check_output "MCP command is 'mcp start'" "jq -r '.mcpServers.backlog.args[0]' .mcp.json" "mcp"
+test_check_output "No Backlog MCP server (removed in 2.0)" "jq -r '.mcpServers | has(\"backlog\")' .mcp.json" "false"
 echo ""
 
 echo "=== 4. Backlog.md CLI Functionality ==="

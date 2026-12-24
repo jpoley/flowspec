@@ -162,11 +162,11 @@ def _extract_task_id_from_create_output(output: str) -> str | None:
     Returns:
         Task ID (e.g., 'task-123') or None if not found.
     """
-    # Pattern matches "Created task task-123" or similar
+    # The CLI prints "Created task TASK-123"; events use the lowercase form
     pattern = r"Created\s+task\s+(task-\d+(?:\.\d+)*)"
     match = re.search(pattern, output, re.IGNORECASE)
     if match:
-        return match.group(1)
+        return match.group(1).lower()
     return None
 
 

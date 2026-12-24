@@ -8,7 +8,7 @@ This skill automatically executes custom workflows by:
 1. Loading the workflow definition
 2. Preparing the execution plan
 3. Invoking each command via Skill tool
-4. Integrating with backlog.md via MCP
+4. Integrating with backlog.md via its CLI
 
 ## Usage
 
@@ -34,7 +34,7 @@ graph TD
     D --> E{Step skipped?}
     E -->|Yes| F[Log skip reason]
     E -->|No| G[Invoke command via Skill tool]
-    G --> H[Update backlog via MCP]
+    G --> H[Update backlog via CLI]
     H --> I[Next step]
     F --> I
     I --> D
@@ -140,10 +140,8 @@ for i, step_result in enumerate(result.step_results, 1):
         print(f"      ✓ Command prepared for execution")
         print(f"      NOTE: In agent context, this invokes Skill(skill='{skill_name}')")
 
-        # Update backlog via MCP (if applicable)
-        # In agent context with MCP access:
-        # task_id = infer_task_id_from_context()
-        # mcp__backlog__task_edit(id=task_id, status="In Progress")
+        # Update backlog via its CLI (if applicable):
+        # backlog task edit <task-id> -s "In Progress"
 
         executed_count += 1
 
@@ -166,28 +164,16 @@ print(f"   Event log: .logs/events/session-{session_id}.jsonl")
 print()
 ```
 
-## Integration with MCP Backlog
+## Integration with Backlog.md
 
 When executing in agent context, the skill can update backlog tasks:
 
-```python
-# Get current task from context (if available)
-task_id = os.environ.get("CURRENT_TASK_ID")
+```bash
+# When a workflow starts
+backlog task edit <task-id> -s "In Progress" --append-notes "Executing workflow: <name>"
 
-if task_id:
-    # Update task status via MCP
-    mcp__backlog__task_edit(
-        id=task_id,
-        status="In Progress",
-        notesAppend=[f"Executing workflow: {workflow_name}"]
-    )
-
-    # After workflow completion
-    mcp__backlog__task_edit(
-        id=task_id,
-        status="Done",
-        notesAppend=[f"Workflow {workflow_name} completed successfully"]
-    )
+# After it completes, with every acceptance criterion and DoD item checked
+backlog task edit <task-id> -s Done --append-notes "Workflow <name> completed"
 ```
 
 ## Agent Context Detection

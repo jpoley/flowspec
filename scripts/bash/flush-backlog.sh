@@ -120,7 +120,7 @@ get_done_tasks() {
     local task_ids=()
 
     # Query Done tasks
-    output=$(cd "${PROJECT_ROOT}" && backlog task list -s Done --plain 2>&1) || {
+    output=$(cd "${PROJECT_ROOT}" && backlog task list -s Done --max-count 100000 --plain 2>&1) || {
         print_color "${RED}" "ERROR: Failed to query Done tasks"
         return 1
     }
@@ -132,8 +132,9 @@ get_done_tasks() {
         [[ -z "$line" || "$line" == "Done:" ]] && continue
 
         # Extract task ID using regex
-        if [[ "$line" =~ [[:space:]]*(task-[0-9]+) ]]; then
-            task_ids+=("${BASH_REMATCH[1]}")
+        # The CLI prints TASK-67; task files are named task-67
+        if [[ "$line" =~ ^[[:space:]]*(\[[A-Za-z]+\][[:space:]]+)?[Tt][Aa][Ss][Kk]-([0-9]+(\.[0-9]+)*)\  ]]; then
+            task_ids+=("task-${BASH_REMATCH[2]}")
         fi
     done <<< "$output"
 
@@ -184,11 +185,10 @@ archive_task() {
 #######################################
 get_task_metadata() {
     local task_id="$1"
-    local archive_tasks_dir="${PROJECT_ROOT}/${ARCHIVE_DIR}/tasks"
 
-    # Find the archived task file
+    # Find the archived task file. Backlog.md 2.x moves finished tasks to completed/
     local task_file
-    task_file=$(find "$archive_tasks_dir" -maxdepth 1 -name "${task_id} - *.md" -type f 2>/dev/null | head -1)
+    task_file=$(find "${PROJECT_ROOT}/${BACKLOG_DIR}/completed" "${PROJECT_ROOT}/${ARCHIVE_DIR}/tasks" -maxdepth 1 -name "${task_id} - *.md" -type f 2>/dev/null | head -1)
 
     if [[ -z "$task_file" || ! -f "$task_file" ]]; then
         echo "ERROR: Archived task file not found for ${task_id}"

@@ -9,7 +9,6 @@ tools:
   - "Grep"
   - "Glob"
   - "Bash"
-  - "mcp__backlog__*"
   - "mcp__serena__*"
   - "Skill"
 

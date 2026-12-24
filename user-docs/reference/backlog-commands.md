@@ -545,46 +545,13 @@ default_port: 6420
 auto_open_browser: true
 ```
 
-## MCP Integration
+## AI Agent Integration
 
-### `backlog mcp start`
+Backlog.md 2.0 removed its MCP server. AI agents use the `backlog` CLI instead.
 
-Start MCP server for AI integration.
+### `backlog agent-instructions`
 
-**Usage**:
-```bash
-backlog mcp start [options]
-```
-
-**Options**:
-- `--port <port>` - MCP server port
-- `--log-level <level>` - debug, info, warn, error
-
-**Examples**:
-```bash
-# Start MCP server
-backlog mcp start
-
-# With debug logging
-backlog mcp start --log-level debug
-```
-
-**Note**: Usually configured in `.mcp.json` and started automatically by Claude Code.
-
----
-
-### MCP Tools Available
-
-When MCP server is running, AI assistants can use:
-
-| Tool | Description | Example |
-|------|-------------|---------|
-| `backlog_list_tasks` | List tasks with filters | "Show me all US1 tasks" |
-| `backlog_create_task` | Create new task | "Create a task for login" |
-| `backlog_update_task` | Update task metadata | "Mark task-12 as done" |
-| `backlog_get_task` | Get task details | "Show me task-12" |
-| `backlog_search` | Search tasks | "Find all authentication tasks" |
-| `backlog_archive_task` | Archive task | "Archive task-42" |
+Show the built-in workflow guides for agents.
 
 ## Git Integration
 
@@ -782,7 +749,6 @@ backlog list --filter needs-github-issue --format json | \
 | `BACKLOG_ROOT` | Backlog directory path | `./backlog` |
 | `BACKLOG_EDITOR` | Editor for task editing | `$EDITOR` |
 | `BACKLOG_PORT` | Default web UI port | `6420` |
-| `BACKLOG_MCP_PORT` | MCP server port | `6421` |
 
 ## Exit Codes
 

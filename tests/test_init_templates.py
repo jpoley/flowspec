@@ -7,7 +7,7 @@ class TestMCPJsonGeneration:
     """Test the MCP JSON generation functionality."""
 
     def test_generate_mcp_json_basic(self, tmp_path, monkeypatch):
-        """Generate basic .mcp.json with backlog server."""
+        """Generate basic .mcp.json without the removed backlog server."""
         from flowspec_cli import generate_mcp_json
 
         monkeypatch.chdir(tmp_path)
@@ -21,8 +21,7 @@ class TestMCPJsonGeneration:
 
         config = json.loads(mcp_json.read_text())
         assert "mcpServers" in config
-        assert "backlog" in config["mcpServers"]
-        assert config["mcpServers"]["backlog"]["command"] == "backlog"
+        assert "backlog" not in config["mcpServers"]
 
     def test_generate_mcp_json_python_project(self, tmp_path, monkeypatch):
         """Generate .mcp.json with the flowspec-security MCP server for Python projects."""
@@ -78,7 +77,7 @@ class TestUpdateMCPJson:
         assert modified is True
 
         # Check that required servers were added
-        assert "backlog" in changes["added"]
+        assert "backlog" not in changes["added"]
         assert "github" in changes["added"]
         assert "serena" in changes["added"]
 
@@ -86,7 +85,7 @@ class TestUpdateMCPJson:
         mcp_json = tmp_path / ".mcp.json"
         assert mcp_json.exists()
         config = json.loads(mcp_json.read_text())
-        assert "backlog" in config["mcpServers"]
+        assert "backlog" not in config["mcpServers"]
         assert "github" in config["mcpServers"]
         assert "serena" in config["mcpServers"]
 
@@ -110,17 +109,17 @@ class TestUpdateMCPJson:
         # Should return True when new servers are added
         assert modified is True
 
-        # Only github and serena should be added (backlog already exists)
+        # Only github and serena should be added
         assert "github" in changes["added"]
         assert "serena" in changes["added"]
-        assert "backlog" in changes["unchanged"]
+        assert changes["removed"] == []
 
         # Verify custom server is preserved
         config = json.loads(mcp_json.read_text())
         assert "custom-server" in config["mcpServers"]
         assert config["mcpServers"]["custom-server"]["command"] == "my-custom-command"
 
-        # Existing backlog config should NOT be overwritten
+        # A customized backlog entry should NOT be removed or overwritten
         assert config["mcpServers"]["backlog"]["command"] == "old-backlog"
 
     def test_update_mcp_json_no_changes_when_complete(self, tmp_path, monkeypatch):
@@ -138,7 +137,6 @@ class TestUpdateMCPJson:
         # Should return False when no changes needed
         assert modified is False
         assert len(changes["added"]) == 0
-        assert "backlog" in changes["unchanged"]
         assert "github" in changes["unchanged"]
         assert "serena" in changes["unchanged"]
 
@@ -195,7 +193,7 @@ class TestUpdateMCPJson:
 
         # Should create valid config despite corrupted input
         assert modified is True
-        assert "backlog" in changes["added"]
+        assert "github" in changes["added"]
 
         # Verify valid JSON was written
         config = json.loads(mcp_json.read_text())

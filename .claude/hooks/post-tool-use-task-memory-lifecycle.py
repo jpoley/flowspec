@@ -58,7 +58,7 @@ def parse_backlog_command(command: str) -> Optional[Dict[str, Any]]:
         {'task_id': 'task-370', 'new_status': 'In Progress'}
     """
     # Pattern: backlog task edit <task-id> ... -s "status" or --status "status"
-    task_edit_pattern = r"backlog\s+task\s+edit\s+(\d+|task-\d+)"
+    task_edit_pattern = r"backlog\s+task\s+edit\s+(\d+|(?i:task)-\d+)"
     status_pattern = r"(?:-s|--status)\s+['\"]?([^'\"]+)['\"]?"
 
     # Check if this is a task edit command
@@ -66,7 +66,7 @@ def parse_backlog_command(command: str) -> Optional[Dict[str, Any]]:
     if not task_match:
         return None
 
-    task_id = task_match.group(1)
+    task_id = task_match.group(1).lower()
     # Normalize to task-XXX format
     if not task_id.startswith("task-"):
         task_id = f"task-{task_id}"
@@ -147,11 +147,11 @@ def get_task_current_status(task_id: str) -> Optional[str]:
             return None
 
         # Parse status from output - looks for "Status: ..." line
-        status_match = re.search(r"Status:\s*([^\n]+)", result.stdout)
+        status_match = re.search(r"Status:\s*([^\n|]+)", result.stdout)
         if status_match:
             status = status_match.group(1).strip()
             # Remove status icons (◯, ◒, ●)
-            status = re.sub(r"^[◯◒●✔✓]", "", status).strip()
+            status = re.sub(r"^[○◯◒●✔✓]", "", status).strip()
             return status
 
         return None
@@ -181,8 +181,12 @@ def get_task_title(task_id: str) -> str:
         if result.returncode != 0:
             return ""
 
-        # Parse title from output - looks for "Task task-XXX - <title>" line
-        title_match = re.search(r"Task\s+task-\d+\s+-\s+(.+)", result.stdout)
+        # Parse title from "# TASK-XXX - <title>" (2.x) or "Task TASK-XXX - <title>"
+        title_match = re.search(
+            r"^(?:#|Task)\s+task-[\d.]+\s+-\s+(.+)$",
+            result.stdout,
+            re.IGNORECASE | re.MULTILINE,
+        )
         if title_match:
             return title_match.group(1).strip()
 

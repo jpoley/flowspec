@@ -2131,23 +2131,16 @@ See `docs/guides/workflow-architecture.md` for complete customization guide.
 
 ---
 
-### MCP Integration
+### AI Agent Integration
 
-The /flowspec agents can be accessed via MCP (Model Context Protocol):
+Agents manage tasks by running the `backlog` CLI:
 
-**MCP Server**:
-- Backlog.md provides MCP server for task management
-- Claude Code and other AI assistants can manage tasks via MCP
-- See `docs/reference/agent-mcp-integrations.md` for details
-
-**AI-Assisted Execution**:
 ```bash
-# Claude Code can execute backlog commands via MCP
 claude> Create a task for implementing user authentication
-# Claude uses MCP to: backlog task create "Implement user auth" ...
+# Claude runs: backlog task create "Implement user auth" ...
 
 claude> What tasks are in progress?
-# Claude uses MCP to: backlog task list -s "In Progress" --plain
+# Claude runs: backlog task list -s "In Progress" --plain
 ```
 
 ---

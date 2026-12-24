@@ -114,136 +114,74 @@ nvm use 18
 npm install -g backlog.md
 ```
 
-## MCP Integration Issues
+## AI Integration Issues
 
-### Problem: MCP server not connecting to Claude Code
+### Problem: Backlog MCP server fails to start
 
-**Symptoms**: Claude can't list tasks, MCP tools unavailable
+**Symptoms**: "The Backlog.md MCP server is no longer supported"
+
+Backlog.md 2.0 removed its MCP server. AI agents use the `backlog` CLI instead.
 
 **Solution**:
 
-1. **Verify MCP configured**:
 ```bash
-cat ~/.config/claude-code/.mcp.json
-# Should contain:
-# {
-#   "mcpServers": {
-#     "backlog": { ... }
-#   }
-# }
-```
-
-2. **Re-add MCP server**:
-```bash
-# Remove existing
-claude mcp remove backlog
-
-# Add again
-claude mcp add backlog --scope user -- backlog mcp start
-```
-
-3. **Restart Claude Code completely**:
-- Quit Claude Code entirely (Cmd+Q or close all windows)
-- Restart Claude Code
-- Wait for MCP servers to load (~10 seconds)
-
-4. **Test MCP connection**:
-Ask Claude:
-```
-List all available MCP servers
-```
-Should see "backlog" in the list.
-
-5. **Check MCP logs**:
-```bash
-# View Claude Code logs
-tail -f ~/.local/state/claude-code/logs/mcp-backlog.log
-
-# Look for:
-# ✅ "MCP server started"
-# ❌ "Connection failed" or "Server error"
+claude mcp remove backlog     # User configuration
+flowspec upgrade-repo         # Project .mcp.json
 ```
 
 ---
 
-### Problem: MCP server crashes or times out
+### Problem: Backlog commands fail after upgrading to 2.x
 
-**Symptoms**: "MCP server disconnected" or timeout errors
+**Symptoms**: `backlog task list` exits with "Cannot move task-N to completed" or a
+duplicate ID warning
 
-**Solution**:
+The first 2.x command converts a project's files, and duplicate task IDs block it.
 
-1. **Check Backlog.md version**:
+**Solution**: commit or back up `backlog/`, then:
+
 ```bash
-backlog --version
-# Update if < v1.20.0
-npm update -g backlog.md
-```
-
-2. **Test MCP server manually**:
-```bash
-backlog mcp start --log-level debug
-
-# Should output:
-# MCP server started on port 6421
-# Listening for connections...
-```
-
-3. **Check port availability**:
-```bash
-lsof -i :6421
-# If port in use, kill process:
-kill <PID>
-```
-
-4. **Increase timeout** (in `.mcp.json`):
-```json
-{
-  "mcpServers": {
-    "backlog": {
-      "command": "backlog",
-      "args": ["mcp", "start"],
-      "env": {},
-      "timeout": 30000
-    }
-  }
-}
+backlog doctor                # Show duplicates and mismatched IDs
+backlog doctor --fix          # Preview and apply the repair
+backlog task list --plain     # Finish the conversion
 ```
 
 ---
 
-### Problem: Claude can't create or update tasks
+### Problem: `-s Done` is rejected
 
-**Symptoms**: Claude says "I don't have permission" or "Task creation failed"
+**Symptoms**: "Unchecked acceptance criteria" and "No changes were applied"
+
+Backlog.md 2.x requires every acceptance criterion to be checked.
 
 **Solution**:
 
-1. **Verify backlog initialized**:
 ```bash
-ls -la backlog/
-# Should exist with config.yml
+backlog task edit <id> --check-ac 1 -s Done
 ```
 
-2. **Check file permissions**:
+---
+
+### Problem: Upgrade succeeds but `backlog --version` is unchanged
+
+**Solution**: two package managers each have a copy. List them and remove the one you do
+not use:
+
 ```bash
-ls -la backlog/tasks/
-# Should be writable by current user
-
-# Fix if needed:
-chmod -R u+w backlog/
+which -a backlog
 ```
 
-3. **Test CLI directly**:
+---
+
+### Problem: An agent can't create or update tasks
+
+**Solution**:
+
 ```bash
-backlog task create "Test task"
-# If this works, MCP should work too
+ls -la backlog/               # Should exist with config.yml
+chmod -R u+w backlog/         # If the files are not writable
+backlog task create "Test"    # The agent runs this same CLI
 ```
-
-4. **Check MCP tool availability**:
-Ask Claude:
-```
-What MCP tools are available from the backlog server?
-```
-Should list: `backlog_create_task`, `backlog_update_task`, etc.
 
 ## Task Management Issues
 
@@ -785,10 +723,9 @@ You: "Show me details for task-012"
 Claude: [Shows details]
 ```
 
-3. **Verify MCP working**:
-```text
-You: "What MCP tools do you have for backlog?"
-Claude: [Should list backlog_* tools]
+3. **Verify the CLI works**:
+```bash
+backlog task list --plain
 ```
 
 ---
@@ -849,11 +786,8 @@ backlog --version
 # Backlog config
 cat backlog/config.yml
 
-# MCP config (if relevant)
-cat ~/.config/claude-code/.mcp.json
-
-# Error logs
-tail -50 ~/.local/state/claude-code/logs/mcp-backlog.log
+# Data problems
+backlog doctor
 
 # Steps to reproduce
 # 1. ...
@@ -899,12 +833,8 @@ echo "Git status:"
 git status backlog/
 
 echo ""
-echo "MCP config:"
-cat ~/.config/claude-code/.mcp.json 2>/dev/null | grep -A5 backlog
-
-echo ""
-echo "Recent errors:"
-tail -20 ~/.local/state/claude-code/logs/mcp-backlog.log 2>/dev/null || echo "No MCP logs found"
+echo "Data problems:"
+backlog doctor
 ```
 
 ---

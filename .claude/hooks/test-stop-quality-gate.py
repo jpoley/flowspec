@@ -28,7 +28,7 @@ def cleanup_test_tasks(task_name_pattern: str) -> None:
         for line in result.stdout.strip().split("\n"):
             if task_name_pattern in line:
                 # Extract task ID from format: [HIGH] task-123 - Title
-                match = re.search(r"task-\d+", line)
+                match = re.search(r"task-\d+", line, re.IGNORECASE)
                 if match:
                     task_id = match.group()
                     subprocess.run(

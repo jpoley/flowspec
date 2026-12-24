@@ -142,18 +142,9 @@ check_active_branches: true
 active_branch_days: 30
 ```
 
-### Step 4: Configure MCP for AI Integration (Optional)
+### Step 4: AI Integration
 
-```bash
-# Add Backlog.md MCP server to Claude Code
-claude mcp add backlog --scope user -- backlog mcp start
-
-# Verify configuration
-cat ~/.config/claude-code/.mcp.json
-# Should show backlog MCP server entry
-
-# Restart Claude Code to load MCP server
-```
+Backlog.md 2.0 removed its MCP server. AI agents use the `backlog` CLI instead. No setup is needed.
 
 ## Task Generation from Specs
 
@@ -392,7 +383,8 @@ backlog task archive task-12
 
 ### What is MCP?
 
-**Model Context Protocol (MCP)** allows AI assistants like Claude Code to programmatically interact with Backlog.md through a standardized API.
+Backlog.md 2.0 removed its MCP server. AI agents use the `backlog` CLI instead.
+Run `backlog agent-instructions` to see the workflow guides agents follow.
 
 **What AI Can Do**:
 - List tasks with filters
@@ -402,42 +394,12 @@ backlog task archive task-12
 - Complete tasks automatically
 - Create subtasks for complex work
 
-### Setting Up MCP
-
-```bash
-# 1. Add Backlog.md MCP server
-claude mcp add backlog --scope user -- backlog mcp start
-
-# 2. Restart Claude Code
-
-# 3. Verify in Claude Code
-# Ask: "List all MCP servers"
-# Should see: backlog
-```
-
-### MCP Configuration File
-
-MCP config is in `.mcp.json` (project) or `~/.config/claude-code/.mcp.json` (user):
-
-```json
-{
-  "mcpServers": {
-    "backlog": {
-      "command": "backlog",
-      "args": ["mcp", "start"],
-      "env": {},
-      "description": "Backlog.md task management"
-    }
-  }
-}
-```
-
 ### Using AI to Manage Tasks
 
 **List Tasks**:
 ```text
 You: "Show me all tasks for User Story 1"
-Claude: [Uses MCP to filter by US1 label, displays list]
+Claude: [Filters by US1 label, displays list]
 
 You: "What tasks are in progress?"
 Claude: [Filters by status: in_progress]
@@ -827,23 +789,8 @@ backlog --version
 
 **Issue**: MCP server not connecting
 
-**Solution**:
-```bash
-# 1. Verify MCP server configured
-claude mcp list
-
-# 2. Check MCP config file
-cat ~/.config/claude-code/.mcp.json
-
-# 3. Re-add MCP server
-claude mcp remove backlog
-claude mcp add backlog --scope user -- backlog mcp start
-
-# 4. Restart Claude Code completely
-
-# 5. Test connection
-# Ask Claude: "List all MCP servers"
-```
+**Solution**: Backlog.md 2.0 removed its MCP server. AI agents use the `backlog` CLI instead.
+Remove the old entry with `claude mcp remove backlog`.
 
 ---
 

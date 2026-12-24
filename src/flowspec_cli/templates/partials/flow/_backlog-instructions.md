@@ -147,6 +147,10 @@ to every new task automatically.
 5. ✅ **No regressions** - Existing functionality still works
 6. ✅ **Pre-PR validation passed** - Lint and tests pass locally
 
+Backlog.md 2.x rejects `-s Done` while any acceptance criterion is unchecked. Do not use
+`--force` to skip them. It does not reject unchecked Definition of Done items, so confirm
+those before marking the task done.
+
 ```bash
 # Inspect the task's DoD items alongside its acceptance criteria
 backlog task <id> --plain

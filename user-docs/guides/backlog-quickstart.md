@@ -76,18 +76,19 @@ backlog browser
 backlog overview
 ```
 
-### 5. (Optional) Configure MCP for AI Integration
+### 5. (Optional) Use It from an AI Agent
+
+Backlog.md 2.0 removed its MCP server. AI agents use the `backlog` CLI instead, so there is nothing
+to configure. If an older setup registered the server, remove it:
 
 ```bash
-# Add Backlog.md MCP server for Claude Code
-claude mcp add backlog --scope user -- backlog mcp start
-
-# Restart Claude Code
-
-# Now you can ask Claude:
-# "List all tasks in the backlog"
-# "Update task-1 to Done"
+claude mcp remove backlog
 ```
+
+Agents can run `backlog agent-instructions` to read the built-in workflow guides. Then ask:
+
+- "List all tasks in the backlog"
+- "Update task-1 to Done"
 
 ## Your First Task Management Session
 
@@ -212,14 +213,11 @@ which backlog
 
 ### MCP connection fails
 
+Backlog.md 2.0 removed its MCP server. AI agents use the `backlog` CLI instead. Remove the old entry:
+
 ```bash
-# Verify MCP server configured
-claude mcp list
-
-# Re-add if needed
-claude mcp add backlog --scope user -- backlog mcp start
-
-# Restart Claude Code
+claude mcp remove backlog     # User configuration
+flowspec upgrade-repo         # Project .mcp.json
 ```
 
 ### Tasks not showing in board
@@ -238,7 +236,7 @@ backlog init
 ## Next Steps
 
 - **Read the full user guide**: `docs/guides/backlog-user-guide.md` for comprehensive documentation
-- **Explore MCP features**: See `docs/guides/backlog-user-guide.md#ai-integration`
+- **Use it with AI agents**: See `docs/guides/backlog-user-guide.md#ai-integration`
 - **Learn migration**: `docs/guides/backlog-migration.md` to convert existing tasks.md files
 - **View command reference**: `docs/reference/backlog-commands.md` for all available commands
 
@@ -248,7 +246,7 @@ backlog init
 **A**: Yes! Backlog.md is a standalone tool. Flowspec integration adds automatic task generation from specs.
 
 ### Q: Do I need Claude Code?
-**A**: No, you can use Backlog.md CLI and web UI manually. MCP integration just adds AI-powered task management.
+**A**: No, you can use Backlog.md CLI and web UI manually. AI agents run the same CLI.
 
 ### Q: Where is my task data stored?
 **A**: All tasks are markdown files in `backlog/tasks/`. Everything stays in your Git repository.
@@ -257,7 +255,7 @@ backlog init
 **A**: Yes! Backlog.md is designed for team collaboration. Just commit and push `backlog/` to Git.
 
 ### Q: Will this work with GitHub Copilot / Cursor?
-**A**: Yes! Any AI assistant that supports MCP can integrate with Backlog.md. See Backlog.md docs for setup.
+**A**: Yes! Any AI assistant that can run shell commands can use the `backlog` CLI.
 
 ---
 

@@ -566,21 +566,8 @@ backlog task edit <dep-id> -s Done
 
 ### MCP Connection Issues
 
-**Problem**: Claude Code can't manage tasks via MCP.
-
-**Solution**:
-```bash
-# 1. Verify MCP server configured
-claude mcp list
-
-# 2. Re-add if missing
-claude mcp add backlog --scope user -- backlog mcp start
-
-# 3. Restart Claude Code
-
-# 4. Test connection
-# Ask Claude: "List all backlog tasks"
-```
+Backlog.md 2.0 removed its MCP server. AI agents use the `backlog` CLI instead. Remove the old
+entry with `claude mcp remove backlog`, and run `flowspec upgrade-repo` to clean up `.mcp.json`.
 
 ---
 

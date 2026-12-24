@@ -4,7 +4,7 @@ Rigor enforcement utilities for Flowspec workflows.
 This module provides mandatory logging and tracking for:
 - Decision logging (.logs/decisions/*.jsonl)
 - Event logging (.logs/events/*.jsonl)
-- Backlog integration (via MCP)
+- Backlog integration (via the backlog CLI)
 - Memory tracking (cross-session state)
 - Constitution enforcement
 """

@@ -525,7 +525,7 @@
             "backlog_integration": {
               "type": "boolean",
               "const": true,
-              "description": "REQUIRED: Must integrate with backlog.md via MCP"
+              "description": "REQUIRED: Must integrate with backlog.md via its CLI"
             },
             "memory_tracking": {
               "type": "boolean",

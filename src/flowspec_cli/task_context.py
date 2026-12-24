@@ -11,6 +11,25 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
+# Task number, including subtasks such as "88.1"
+_TASK_NUMBER_RE = re.compile(r"^\d+(?:\.\d+)*$")
+
+# Backlog.md 2.x task view layout
+_TITLE_HEADING_RE = re.compile(r"^# (task-\d+(?:\.\d+)*) - ", re.IGNORECASE)
+_METADATA_SEPARATOR_RE = re.compile(r" \| (?=[A-Z][A-Za-z ]*: )")
+_TASK_VIEW_SECTIONS = frozenset(
+    {
+        "Description",
+        "Acceptance Criteria",
+        "Definition of Done",
+        "Implementation Plan",
+        "Implementation Notes",
+        "Final Summary",
+        "Comments",
+        "Workflow History",
+    }
+)
+
 
 class TaskContextError(Exception):
     """Base exception for task context loading errors."""
@@ -132,9 +151,9 @@ def _find_in_progress_task() -> str:
         )
 
         # Parse the output to find first task ID
-        # Format: "  [HIGH] task-88 - Task Title"
-        pattern = r"task-(\d+)"
-        match = re.search(pattern, result.stdout)
+        # Format: "  [HIGH] TASK-88 - Task Title" (older versions print "task-88")
+        pattern = r"task-(\d+(?:\.\d+)*)"
+        match = re.search(pattern, result.stdout, re.IGNORECASE)
 
         if not match:
             raise NoInProgressTaskError("No in-progress task found")
@@ -160,18 +179,18 @@ def _normalize_task_id(task_id: str) -> str:
     Raises:
         InvalidTaskIDError: If task ID format is invalid
     """
-    # Remove whitespace
-    task_id = task_id.strip()
+    # Remove whitespace; the CLI prints IDs in uppercase
+    task_id = task_id.strip().lower()
 
     # If it's just a number, prepend 'task-'
-    if task_id.isdigit():
+    if _TASK_NUMBER_RE.match(task_id):
         return f"task-{task_id}"
 
     # If it already has 'task-' prefix, validate format
     if task_id.startswith("task-"):
         # Extract number part
         num_part = task_id[5:]  # Skip 'task-'
-        if num_part.isdigit():
+        if _TASK_NUMBER_RE.match(num_part):
             return task_id
         raise InvalidTaskIDError(f"Invalid task ID format: {task_id}")
 
@@ -214,6 +233,40 @@ def _get_task_output(task_id: str) -> str:
         raise TaskContextError(f"Failed to retrieve task {task_id}: {stderr}")
 
 
+def _normalize_task_view(raw_output: str) -> str:
+    """Convert the Backlog.md 2.x task view to the 1.x layout the parsers expect.
+
+    2.x prints a "# TASK-1 - Title" heading, joins metadata fields with " | ", and
+    uses "## Section" headings. Output from 1.x is returned unchanged.
+
+    Args:
+        raw_output: Raw output from `backlog task <id> --plain`
+
+    Returns:
+        Task view with one metadata field per line and "Section:" headings
+    """
+    lines = raw_output.split("\n")
+    title_index = next(
+        (i for i, line in enumerate(lines) if _TITLE_HEADING_RE.match(line)), None
+    )
+    if title_index is None:
+        return raw_output
+
+    normalized = [_TITLE_HEADING_RE.sub(r"Task \1 - ", lines[title_index])]
+    in_metadata = True
+    for line in lines[title_index + 1 :]:
+        heading = line[3:].strip() if line.startswith("## ") else None
+        if heading is not None:
+            in_metadata = False
+        if in_metadata:
+            normalized.extend(_METADATA_SEPARATOR_RE.split(line))
+        elif heading in _TASK_VIEW_SECTIONS:
+            normalized.append(f"{heading}:")
+        else:
+            normalized.append(line)
+    return "\n".join(normalized)
+
+
 def _parse_task_output(raw_output: str, task_id: str) -> TaskContext:
     """Parse backlog task output into TaskContext.
 
@@ -224,6 +277,7 @@ def _parse_task_output(raw_output: str, task_id: str) -> TaskContext:
     Returns:
         Parsed TaskContext object
     """
+    raw_output = _normalize_task_view(raw_output)
     lines = raw_output.split("\n")
 
     # Parse header (first line contains task ID and title)
@@ -267,7 +321,7 @@ def _extract_title(lines: List[str]) -> str:
     """Extract task title from output lines."""
     # Title is in first line after "Task task-NNN - "
     for line in lines:
-        if line.startswith("Task task-"):
+        if line.lower().startswith("task task-"):
             # Format: "Task task-88 - Phase 0 - Task Context Loader for AC Validation"
             parts = line.split(" - ", 1)
             if len(parts) > 1:
@@ -282,7 +336,7 @@ def _extract_status(lines: List[str]) -> str:
             # Format: "Status: ○ To Do" or "Status: ✔ Done"
             status_text = line.split(":", 1)[1].strip()
             # Remove status symbols
-            status_text = status_text.lstrip("○✔●◐ ").strip()
+            status_text = status_text.lstrip("○✔●◐◒ ").strip()
             return status_text
     return "To Do"
 

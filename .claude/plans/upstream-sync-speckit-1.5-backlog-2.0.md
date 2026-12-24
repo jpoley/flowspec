@@ -1,7 +1,7 @@
 # Plan: Upstream sync to spec-kit 1.5.1 + Backlog.md 2.0.6, release PR
 
 **Date:** 2026-12-24
-**Status:** AWAITING APPROVAL
+**Status:** APPROVED 2026-12-24 (full plan, version 0.5.0)
 **Baseline (main @ 60d98af):** format, lint and `uv build` pass; 3538 passed, 41 skipped.
 **Follows:** `upstream-sync-speckit-backlog.md` (spec-kit 1.0.1, Backlog.md 1.50.1)
 
@@ -27,8 +27,8 @@ All findings below come from throwaway clones. No repo or host tool was changed.
    - 52 text reference lines to ambiguous IDs are reported, not rewritten.
 3. **The MCP server is removed.** `backlog mcp start` exits 1. flowspec writes that entry into
    user projects in `generate_mcp_json()`, `REQUIRED_MCP_SERVERS` and the bundled `.mcp.json`.
-4. **The stop-quality-gate hook would silently stop working.** 2.0 prints `TASK-123`; the hook
-   matches only `task-` and fails open.
+4. **The stop-quality-gate hook does not find tasks.** The CLI prints `TASK-123`; the hook
+   matches only `task-` and fails open. 1.50.1 prints the same, so this predates 2.0.
 5. **`task list` pages at 50 rows.** Callers that need everything must handle paging.
 6. **One test fails on migrated data:** `test_journey_6_mcp_backlog_integration_architecture`
    expects task-578 in `tasks/` or `archive/tasks/`; it moves to `completed/`. All others pass.

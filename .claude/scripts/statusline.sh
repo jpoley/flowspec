@@ -32,11 +32,11 @@ get_task_data() {
 
     # Parse backlog output - format is "  [PRIORITY] task-XXX - Title"
     local task_line task_id
-    task_line=$(backlog task list --plain -s "In Progress" 2>/dev/null | grep -E '^\s*(\[|task-)' | head -1 || true)
+    task_line=$(backlog task list --plain -s "In Progress" 2>/dev/null | grep -iE '^\s*(\[|task-)' | head -1 || true)
     [[ -z "$task_line" ]] && return 1
 
     # Extract task ID (e.g., "task-188")
-    task_id=$(printf '%s' "$task_line" | grep -oE 'task-[0-9]+')
+    task_id=$(printf '%s' "$task_line" | grep -oiE 'task-[0-9]+(\.[0-9]+)*' | head -1 | tr '[:upper:]' '[:lower:]')
     [[ -z "$task_id" ]] && return 1
 
     local details

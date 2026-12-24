@@ -1,5 +1,35 @@
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
+### Breaking
+
+- **Recommended Backlog.md version is now 2.0.6**
+  - The first `backlog` command run in a project converts its `backlog/` files. Commit or
+    back up `backlog/` first. Duplicate task IDs block the conversion; `backlog doctor --fix`
+    repairs them. See the [migration guide](https://github.com/MrLesk/Backlog.md/blob/main/MIGRATING-TO-2.0.md)
+  - `flowspec backlog upgrade` and `flowspec upgrade-tools` now warn before moving from 1.x to 2.x
+  - Marking a task Done is rejected while an acceptance criterion is unchecked
+- **The Backlog MCP server is no longer configured**, because Backlog.md 2.0 removed it
+  - `flowspec init` no longer writes the entry, and agent definitions no longer list
+    `mcp__backlog__*`. Agents use the `backlog` CLI
+  - `flowspec upgrade-repo` removes the old generated entry. Customized entries are kept
+
+### Backlog.md 2.x and spec-kit 1.5.1 sync
+
+- Task parsing supports the Backlog.md 2.x task view as well as the 1.x one
+- The stop-quality-gate, session-start and task-memory hooks, the statusline, and the
+  flush/archive scripts now recognize IDs printed as `TASK-123`. Recent 1.x releases already
+  print uppercase IDs, so these had stopped finding tasks. **The stop quality gate can now
+  block again when tasks are In Progress**
+- `flowspec backlog upgrade` upgrades the copy of `backlog` that is first on PATH when npm and
+  pnpm both have one. `upgrade-tools` reports a failure when the active version did not change
+- `flowspec upgrade-repo` keeps other top-level keys in `.mcp.json`
+- Ported from spec-kit 1.5.1: the plan template's spec link, and the rule that tasks cite
+  constrained fields in `data-model.md`
+- Release zips now include the template updates from the spec-kit 1.0.1 sync, which had only
+  reached the bundled templates
+
 ### Fixed
 
 - **CRITICAL: `uv build` fails, blocking any further release**

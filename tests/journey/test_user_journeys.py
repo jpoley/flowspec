@@ -223,15 +223,14 @@ class TestCustomerJourney:
         assert "task_id" in sig2.parameters, "agent_executor missing task_id parameter"
 
         # Verify demo task-578 exists showing MCP integration
-        # Task may be in active or archive folder
-        task_file = Path(
-            "backlog/tasks/task-578 - TEST-Workflow-execution-MCP-integration-test.md"
-        )
-        archive_file = Path(
-            "backlog/archive/tasks/task-578 - TEST-Workflow-execution-MCP-integration-test.md"
-        )
-        assert task_file.exists() or archive_file.exists(), "Demo task-578 not found"
-        task_file = task_file if task_file.exists() else archive_file
+        # Task may be in the active, completed or archive folder
+        filename = "task-578 - TEST-Workflow-execution-MCP-integration-test.md"
+        candidates = [
+            Path("backlog") / folder / filename
+            for folder in ("tasks", "completed", "archive/tasks")
+        ]
+        task_file = next((path for path in candidates if path.exists()), None)
+        assert task_file is not None, "Demo task-578 not found"
 
         # Verify task-578 has execution trace
         with open(task_file) as f:

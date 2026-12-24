@@ -102,8 +102,8 @@ def check_in_progress_tasks() -> list[dict]:
         # Parse plain output
         # Format:
         #   In Progress:
-        #     [HIGH] task-189 - Title here
-        #     task-190 - Another title
+        #     [HIGH] TASK-189 - Title here (ac: 1/2)
+        #     TASK-190 - Another title
         tasks = []
         if not result.stdout.strip():
             return []
@@ -116,13 +116,14 @@ def check_in_progress_tasks() -> list[dict]:
             line = re.sub(r"^\[(HIGH|MEDIUM|LOW)\]\s+", "", line)
 
             # Parse task ID and title
-            # Format: task-123 - Title here
-            if line.startswith("task-"):
-                parts = line.split(" - ", 1)
-                if len(parts) == 2:
-                    task_id = parts[0].strip()
-                    title = parts[1].strip()
-                    tasks.append({"id": task_id, "title": title})
+            # Format: TASK-123 - Title here (ac: 1/2)
+            match = re.match(
+                r"(task-\d+(?:\.\d+)*) - (.+?)(?: \(ac: \d+/\d+\))?$",
+                line,
+                re.IGNORECASE,
+            )
+            if match:
+                tasks.append({"id": match.group(1).lower(), "title": match.group(2)})
 
         return tasks
 

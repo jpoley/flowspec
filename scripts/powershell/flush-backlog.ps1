@@ -33,7 +33,8 @@ $ErrorActionPreference = 'Stop'
 # Configuration
 $BacklogDir = "backlog"
 $ArchiveDir = Join-Path $BacklogDir "archive"
-$ArchiveTasksDir = Join-Path $ArchiveDir "tasks"
+# Backlog.md 2.x moves finished tasks to completed/; older versions used archive/tasks/
+$ArchivedTaskDirs = @((Join-Path $BacklogDir "completed"), (Join-Path $ArchiveDir "tasks"))
 
 # Show help if requested
 if ($Help) {
@@ -90,7 +91,7 @@ function Test-Prerequisites {
 function Get-DoneTasks {
     Write-Verbose "Querying backlog for Done tasks..."
 
-    $output = backlog task list -s Done --plain 2>&1
+    $output = backlog task list -s Done --max-count 100000 --plain 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Error "ERROR: Failed to query backlog: $output"
         exit 1
@@ -115,9 +116,9 @@ function Get-DoneTasks {
 
         # Parse task lines in Done section
         # Format can be: "  [US1] task-42 - Some Title"
-        if ($inDoneSection -and $line -match "^\s*(?:\[[\w\d]+\]\s*)?(task-\d+)\s*-\s*(.+)$") {
+        if ($inDoneSection -and $line -match "^\s*(?:\[[\w\d]+\]\s*)?(task-\d+(?:\.\d+)*)\s*-\s*(.+)$") {
             $tasks += @{
-                Id = $Matches[1]
+                Id = $Matches[1].ToLower()
                 Title = $Matches[2].Trim()
             }
         }
@@ -132,7 +133,7 @@ function Get-TaskMetadata {
 
     # Find the archived task file
     $pattern = "$TaskId - *.md"
-    $taskFile = Get-ChildItem -Path $ArchiveTasksDir -Filter $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
+    $taskFile = Get-ChildItem -Path $ArchivedTaskDirs -Filter $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
 
     if (-not $taskFile) {
         Write-Verbose "Metadata not found for $TaskId (file may not be archived yet)"
@@ -245,7 +246,7 @@ function New-FlushSummary {
         $acStr = "$($metadata.AcCompleted)/$($metadata.AcTotal) completed"
 
         # Construct relative link to archived task file
-        $taskFileName = Get-ChildItem -Path $ArchiveTasksDir -Filter "$($task.Id) - *.md" -ErrorAction SilentlyContinue |
+        $taskFileName = Get-ChildItem -Path $ArchivedTaskDirs -Filter "$($task.Id) - *.md" -ErrorAction SilentlyContinue |
                         Select-Object -First 1 -ExpandProperty Name
 
         if ($taskFileName) {
@@ -354,7 +355,7 @@ function Invoke-Main {
     # Auto-commit changes
     if ($AutoCommit -and $archived.Count -gt 0) {
         Write-Output "`nCommitting changes..."
-        git add "$ArchiveDir/"
+        git add "$BacklogDir/"
         git commit -m "chore: flush backlog - archived $($archived.Count) tasks"
 
         if ($LASTEXITCODE -eq 0) {

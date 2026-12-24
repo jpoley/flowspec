@@ -26,7 +26,7 @@ jobs:
           node-version: '20'
 
       - name: Install backlog.md CLI
-        run: npm install -g backlog.md
+        run: npm install -g backlog.md@2.0.6
 
       - name: Verify backlog CLI installation
         run: backlog --version

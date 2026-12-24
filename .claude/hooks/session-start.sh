@@ -76,6 +76,9 @@ else
     cd "$PROJECT_DIR" 2>/dev/null || true
     tasks_output=$(run_with_timeout "$TIMEOUT" backlog task list --plain -s "In Progress" 2>/dev/null) || tasks_output=""
 
+    # The CLI prints IDs as TASK-123; memory files use task-123
+    tasks_output=$(echo "$tasks_output" | sed -E 's/^([[:space:]]*(\[[^]]*\][[:space:]]+)?)TASK-([0-9])/\1task-\3/')
+
     if [[ -n "$tasks_output" ]]; then
         # Count actual task lines (skip header lines like "In Progress:")
         # Task lines match pattern: [PRIORITY] task-XXX - Title or task-XXX - Title
@@ -97,9 +100,9 @@ else
                 cleaned_line=$(echo "$task_line" | sed 's/^[[:space:]]*//' | sed 's/^\[[^]]*\][[:space:]]*//')
 
                 # Match "task-XXX - Title"
-                if [[ "$cleaned_line" =~ ^(task-[0-9]+)[[:space:]]*-[[:space:]]*(.+)$ ]]; then
+                if [[ "$cleaned_line" =~ ^(task-[0-9]+(\.[0-9]+)*)[[:space:]]*-[[:space:]]*(.+)$ ]]; then
                     task_id="${BASH_REMATCH[1]}"
-                    task_title="${BASH_REMATCH[2]}"
+                    task_title="${BASH_REMATCH[3]}"
                     info+=("  - $task_id: $task_title")
 
                     # Check if task memory exists
@@ -126,7 +129,7 @@ else
     # Uses token-aware truncation (max 2000 tokens)
     if [[ "$task_count" -gt 0 ]] && [[ -n "$tasks_output" ]]; then
         # Extract first task ID from output (skip header lines, find first task-XXX)
-        first_task_id=$(echo "$tasks_output" | grep -oE 'task-[0-9]+' | head -n1 || echo "")
+        first_task_id=$(echo "$tasks_output" | grep -oE 'task-[0-9]+(\.[0-9]+)*' | head -n1 || echo "")
         if [[ -n "$first_task_id" ]] && command -v python3 &> /dev/null; then
             # Use Python to inject task memory via ContextInjector with truncation
             # Wrapped in subshell with || true for fail-open

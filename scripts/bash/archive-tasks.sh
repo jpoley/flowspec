@@ -211,14 +211,14 @@ get_tasks_to_archive() {
     if [[ "$ARCHIVE_ALL" == true ]]; then
         # Archive ALL tasks
         print_color "${BLUE}" "==> Querying ALL tasks..." >&2
-        output=$(cd "${PROJECT_ROOT}" && backlog task list --plain 2>&1) || {
+        output=$(cd "${PROJECT_ROOT}" && backlog task list --max-count 100000 --plain 2>&1) || {
             print_color "${RED}" "ERROR: Failed to query tasks" >&2
             return 1
         }
     else
         # Archive Done tasks only
         print_color "${BLUE}" "==> Querying Done tasks..." >&2
-        output=$(cd "${PROJECT_ROOT}" && backlog task list -s Done --plain 2>&1) || {
+        output=$(cd "${PROJECT_ROOT}" && backlog task list -s Done --max-count 100000 --plain 2>&1) || {
             print_color "${RED}" "ERROR: Failed to query Done tasks" >&2
             return 1
         }
@@ -231,8 +231,9 @@ get_tasks_to_archive() {
         [[ -z "$line" || "$line" =~ ^[A-Z][a-z]+: ]] && continue
 
         # Extract task ID using regex
-        if [[ "$line" =~ [[:space:]]*(task-[0-9]+(\.[0-9]+)?) ]]; then
-            local task_id="${BASH_REMATCH[1]}"
+        # The CLI prints TASK-67; task files are named task-67
+        if [[ "$line" =~ ^[[:space:]]*(\[[A-Za-z]+\][[:space:]]+)?[Tt][Aa][Ss][Kk]-([0-9]+(\.[0-9]+)*)\  ]]; then
+            local task_id="task-${BASH_REMATCH[2]}"
 
             # Apply date filter if specified
             if [[ -n "$DONE_BY_DATE" ]]; then

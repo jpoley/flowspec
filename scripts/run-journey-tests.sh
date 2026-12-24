@@ -155,7 +155,7 @@ echo "Test 2.2: Backlog integration (--task flag)..."
 # Create test task
 TASK_ID=$(backlog task create "Test Journey" \
     --description "Test task" \
-    --status "To Do" 2>&1 | grep -o "task-[0-9]*" | head -1)
+    --status "To Do" 2>&1 | grep -oi "task-[0-9]*" | head -1)
 
 if [ -n "$TASK_ID" ]; then
     echo "Created test task: $TASK_ID"

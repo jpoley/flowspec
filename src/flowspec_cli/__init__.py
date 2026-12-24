@@ -59,6 +59,7 @@ from flowspec_cli.placeholders import (
 )
 from flowspec_cli.telemetry.cli import telemetry_app
 from flowspec_cli.versions import (
+    BACKLOG_DATA_MIGRATION_VERSION,
     BACKLOG_MIN_VERSION,
     BACKLOG_RECOMMENDED_VERSION,
 )
@@ -202,7 +203,6 @@ tools:
   - "Grep"
   - "Glob"
   - "Bash"
-  - "mcp__backlog__*"
   - "mcp__serena__*"
   - "Skill"
 
@@ -291,7 +291,6 @@ tools:
   - "Grep"
   - "Glob"
   - "Bash"
-  - "mcp__backlog__*"
   - "mcp__serena__*"
   - "Skill"
 
@@ -364,7 +363,6 @@ tools:
   - "Grep"
   - "Glob"
   - "Bash"
-  - "mcp__backlog__*"
   - "mcp__serena__*"
   - "Skill"
 
@@ -428,7 +426,6 @@ tools:
   - "Grep"
   - "Glob"
   - "Bash"
-  - "mcp__backlog__*"
   - "mcp__serena__*"
   - "Skill"
 
@@ -501,7 +498,6 @@ tools:
   - "Grep"
   - "Glob"
   - "Bash"
-  - "mcp__backlog__*"
   - "mcp__serena__*"
   - "Skill"
 
@@ -579,7 +575,6 @@ tools:
   - "Glob"
   - "Bash"
   - "mcp__github__*"
-  - "mcp__backlog__*"
   - "mcp__serena__*"
   - "Skill"
 ---
@@ -1314,7 +1309,7 @@ BANNER_ASCII = """
 
 # Version - keep in sync with pyproject.toml
 
-__version__ = "0.4.008"
+__version__ = "0.5.0"
 
 
 # Constitution template version
@@ -1342,7 +1337,7 @@ def get_backlog_validated_version() -> Optional[str]:
     """Get the recommended backlog-md version.
 
     Returns:
-        Recommended version string (e.g., "1.50.1"), guaranteed to return a value
+        Recommended version string (e.g., "2.0.6"), guaranteed to return a value
     """
     return BACKLOG_RECOMMENDED_VERSION
 
@@ -1423,14 +1418,65 @@ def get_available_package_managers() -> list[str]:
     return pkg_managers
 
 
+def detect_backlog_package_manager() -> Optional[str]:
+    """Detect which package manager should install or upgrade backlog-md.
+
+    When both pnpm and npm have a global copy, only the one found first on PATH
+    runs. Upgrading the other copy would leave the active version unchanged.
+
+    Returns:
+        The manager that owns the active `backlog` command when that manager is
+        available, otherwise the default from detect_package_manager()
+    """
+    active = shutil.which("backlog")
+    if active:
+        if "pnpm" in Path(active).parts:
+            owner = "pnpm"
+        elif "node_modules" in Path(active).resolve().parts:
+            owner = "npm"
+        else:
+            owner = None
+        if owner in get_available_package_managers():
+            return owner
+    return detect_package_manager()
+
+
+def warn_if_backlog_data_migration(
+    current_version: Optional[str], target_version: str
+) -> None:
+    """Warn when an upgrade crosses from Backlog.md 1.x to 2.x.
+
+    Args:
+        current_version: Installed version, or None when not installed
+        target_version: Version about to be installed
+    """
+    if current_version is None:
+        return
+    if (
+        compare_semver(current_version, BACKLOG_DATA_MIGRATION_VERSION) >= 0
+        or compare_semver(target_version, BACKLOG_DATA_MIGRATION_VERSION) < 0
+    ):
+        return
+    console.print(
+        "[yellow]Warning:[/yellow] Backlog.md 2.x converts a project's backlog/ files "
+        "the first time any backlog command runs there."
+    )
+    console.print(
+        "  Commit or back up backlog/ in each project first. The Backlog MCP server "
+        "was removed;\n  run [cyan]flowspec upgrade-repo[/cyan] to clean up .mcp.json. "
+        "Guide: https://github.com/MrLesk/Backlog.md/blob/main/MIGRATING-TO-2.0.md\n"
+    )
+
+
 def _run_npm_global_install(
-    package: str, version: str
+    package: str, version: str, preferred: Optional[str] = None
 ) -> tuple[bool, str, Optional[str]]:
     """Install an npm package globally, with fallback from pnpm to npm.
 
     Args:
         package: npm package name (e.g., "backlog.md" or "@beads/bd")
         version: version to install (e.g., "1.28.1")
+        preferred: package manager to try first, when available
 
     Returns:
         Tuple of (success, message, package_manager_used)
@@ -1442,6 +1488,10 @@ def _run_npm_global_install(
 
     if not pkg_managers:
         return False, "No Node.js package manager found (npm or pnpm required)", None
+
+    if preferred in pkg_managers:
+        pkg_managers.remove(preferred)
+        pkg_managers.insert(0, preferred)
 
     errors = []
     for pkg_manager in pkg_managers:
@@ -2462,8 +2512,8 @@ See the `memory/` directory for all available context files."""
 def generate_mcp_json(project_path: Path) -> bool:
     """Generate .mcp.json file with MCP server configurations.
 
-    Includes common servers (backlog) and tech-stack-specific servers
-    (e.g., flowspec-security for Python projects).
+    Includes tech-stack-specific servers (e.g., flowspec-security for Python
+    projects). Backlog.md is used through its CLI and needs no server entry.
 
     Args:
         project_path: Path to the project directory
@@ -2481,12 +2531,7 @@ def generate_mcp_json(project_path: Path) -> bool:
     tech_stack = detect_tech_stack(project_path)
 
     # Build MCP servers configuration
-    mcp_servers = {
-        "backlog": {
-            "command": "backlog",
-            "args": ["mcp"],
-        }
-    }
+    mcp_servers: dict[str, dict] = {}
 
     # Add Python-specific servers
     if "Python" in tech_stack["languages"]:
@@ -2515,10 +2560,6 @@ def generate_mcp_json(project_path: Path) -> bool:
 
 # Required MCP servers that must be present for flowspec workflows to function
 REQUIRED_MCP_SERVERS = {
-    "backlog": {
-        "command": "backlog",
-        "args": ["mcp"],
-    },
     "github": {
         "command": "npx",
         "args": ["-y", "@anthropic/claude-mcp-server-github"],
@@ -2552,6 +2593,28 @@ RECOMMENDED_MCP_SERVERS = {
 }
 
 
+def _is_removed_backlog_mcp_server(server_config: object) -> bool:
+    """Check for the `backlog mcp` server entry that earlier flowspec versions wrote.
+
+    Backlog.md 2.0 removed that server, so the entry can only fail to start.
+    Entries that run any other command are user customizations.
+
+    Args:
+        server_config: Value of a server entry in .mcp.json
+
+    Returns:
+        True only for an entry that runs `backlog mcp`
+    """
+    if not isinstance(server_config, dict):
+        return False
+    args = server_config.get("args")
+    return (
+        server_config.get("command") == "backlog"
+        and isinstance(args, list)
+        and args[:1] == ["mcp"]
+    )
+
+
 def update_mcp_json(
     project_path: Path,
     include_recommended: bool = False,
@@ -2560,7 +2623,8 @@ def update_mcp_json(
 
     This function is designed for upgrades. Unlike generate_mcp_json() which skips
     existing files, this function merges new servers into existing configuration
-    while preserving user customizations.
+    while preserving user customizations. It also removes the `backlog mcp` entry
+    written by earlier versions, because Backlog.md 2.0 no longer has that server.
 
     Args:
         project_path: Path to the project directory
@@ -2569,7 +2633,7 @@ def update_mcp_json(
     Returns:
         Tuple of:
         - bool: True if file was modified, False if no changes needed
-        - dict: Summary of changes {"added": [...], "unchanged": [...]}
+        - dict: Summary of changes {"added": [...], "removed": [...], "unchanged": [...]}
     """
     mcp_json_path = project_path / ".mcp.json"
 
@@ -2611,6 +2675,11 @@ def update_mcp_json(
         servers_to_add.update(RECOMMENDED_MCP_SERVERS)
 
     # Track changes
+    removed: list[str] = []
+    if _is_removed_backlog_mcp_server(existing_servers.get("backlog")):
+        del existing_servers["backlog"]
+        removed.append("backlog")
+
     added: list[str] = []
     unchanged: list[str] = []
 
@@ -2623,16 +2692,20 @@ def update_mcp_json(
             unchanged.append(server_name)
 
     # Build final config
-    final_config = {"mcpServers": existing_servers}
+    final_config = {**existing_config, "mcpServers": existing_servers}
 
     # Only write if there were changes
-    if added:
+    if added or removed:
         with open(mcp_json_path, "w", encoding="utf-8") as f:
             json.dump(final_config, f, indent=2, ensure_ascii=False)
             f.write("\n")
-        return True, {"added": added, "unchanged": unchanged}
+        return True, {"added": added, "removed": removed, "unchanged": unchanged}
 
-    return False, {"added": [], "unchanged": list(existing_servers.keys())}
+    return False, {
+        "added": [],
+        "removed": [],
+        "unchanged": list(existing_servers.keys()),
+    }
 
 
 def check_mcp_server_availability(
@@ -6348,8 +6421,12 @@ def upgrade_repo(
                 project_path, include_recommended=recommended_servers
             )
             if mcp_modified:
-                added_servers = ", ".join(mcp_changes["added"])
-                tracker.complete("mcp", f"added: {added_servers}")
+                mcp_summary = "; ".join(
+                    f"{action}: {', '.join(mcp_changes[action])}"
+                    for action in ("added", "removed")
+                    if mcp_changes[action]
+                )
+                tracker.complete("mcp", mcp_summary)
             else:
                 tracker.complete("mcp", "already up to date")
 
@@ -6790,14 +6867,20 @@ def _upgrade_backlog_md(dry_run: bool = False) -> tuple[bool, str]:
     if dry_run:
         return True, f"Would upgrade from {current_version} to {available_version}"
 
-    success, message, _ = _run_npm_global_install("backlog.md", available_version)
+    warn_if_backlog_data_migration(current_version, available_version)
+    success, message, _ = _run_npm_global_install(
+        "backlog.md", available_version, preferred=detect_backlog_package_manager()
+    )
     if not success:
         return False, f"Upgrade failed: {message}"
 
     new_version = check_backlog_installed_version()
     if new_version == available_version:
         return True, f"Upgraded from {current_version} to {new_version}"
-    return True, f"Upgrade completed (version: {new_version or 'unknown'})"
+    return False, (
+        f"Installed {available_version}, but the active backlog command is "
+        f"{new_version or 'unknown'}; check PATH for another copy"
+    )
 
 
 def _upgrade_beads(dry_run: bool = False) -> tuple[bool, str]:
@@ -8166,9 +8249,10 @@ def backlog_install(
         raise typer.Exit(1)
 
     warn_if_backlog_version_below_minimum(target_version)
+    warn_if_backlog_data_migration(current_version, target_version)
 
     # Detect package manager
-    pkg_manager = detect_package_manager()
+    pkg_manager = detect_backlog_package_manager()
     if not pkg_manager:
         console.print(
             "[red]Error:[/red] No Node.js package manager found (pnpm or npm required)"
@@ -8289,13 +8373,14 @@ def backlog_upgrade(
         raise typer.Exit(0)
 
     # Detect package manager
-    pkg_manager = detect_package_manager()
+    pkg_manager = detect_backlog_package_manager()
     if not pkg_manager:
         console.print(
             "[red]Error:[/red] No Node.js package manager found (pnpm or npm required)"
         )
         raise typer.Exit(1)
 
+    warn_if_backlog_data_migration(current_version, target_version)
     console.print(f"[cyan]Package Manager:[/cyan] {pkg_manager}\n")
 
     tracker = StepTracker("Upgrade backlog-md")

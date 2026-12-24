@@ -190,7 +190,7 @@ All custom workflows MUST have rigor rules set to `true`. This is enforced by th
 
 - `log_decisions`: Log to `.logs/decisions/*.jsonl`
 - `log_events`: Log to `.logs/events/*.jsonl`
-- `backlog_integration`: Integrate with backlog.md via MCP
+- `backlog_integration`: Integrate with backlog.md via its CLI
 - `memory_tracking`: Track task state across sessions
 - `follow_constitution`: Follow `memory/constitution.md`
 

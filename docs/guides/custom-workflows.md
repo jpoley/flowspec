@@ -103,7 +103,7 @@ All custom workflows MUST have these rigor rules set to `true`:
 rigor:
   log_decisions: true       # Log to .logs/decisions/*.jsonl
   log_events: true          # Log to .logs/events/*.jsonl
-  backlog_integration: true # Integrate with backlog.md via MCP
+  backlog_integration: true # Integrate with backlog.md via its CLI
   memory_tracking: true     # Track task state across sessions
   follow_constitution: true # Follow memory/constitution.md
   create_adrs: true         # Create ADRs (optional, defaults to true)
